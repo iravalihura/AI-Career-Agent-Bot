@@ -1,15 +1,9 @@
-import os
-from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-load_dotenv()
+from src.config import settings
 
-api_key = os.getenv("GOOGLE_API_KEY")
-if not api_key:
-  raise ValueError("❌ Помилка: змінна GOOGLE_API_KEY не знайдена у файлі .env")
-
-client = genai.Client(api_key=api_key)
+client = genai.Client(api_key=settings.google_api_key)
 
 
 async def analyze_resume_with_ai(resume_text: str, target_position: str) -> str:
@@ -25,13 +19,13 @@ async def analyze_resume_with_ai(resume_text: str, target_position: str) -> str:
 
     try:
         response = client.models.generate_content(
-            model="gemini-3.8-flash",
+            model=settings.gemini_model,
             contents=prompt,
             config=types.GenerateContentConfig(
                 tools=[{"google_search": {}}],
             ),
         )
-        return response.text
+        return response.text or "⚠️ Модель повернула порожню відповідь."
     except Exception as e:
         error_str = str(e)
         if "429" in error_str or "RESOURCE_EXHAUSTED" in error_str:
