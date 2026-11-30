@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env._
+!.env.example
+**pycache**/
+_.py[cod]
+_$py.class
+_.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+docs/
+\*.log

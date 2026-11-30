@@ -1,10 +1,30 @@
-FROM python:3.11-slim
+# --- Етап 1: Builder (встановлення залежностей) ---
+FROM python:3.11-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /build
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+
+# --- Етап 2: Runtime (легковаговий фінальний образ + non-root користувач) ---
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
-COPY . .
+COPY --from=builder /install /usr/local
 
-CMD ["python", "src/bot.py"]
+COPY --chown=appuser:appgroup src ./src
+
+USER appuser
+
+CMD ["python", "-m", "src.bot"]
