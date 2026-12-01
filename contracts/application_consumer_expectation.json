@@ -1,0 +1,22 @@
+{
+  "consumer": "TelegramBotClient",
+  "provider": "JobApplicationAPI",
+  "interaction": {
+    "description": "Отримання заявки після подання містить обов'язкові поля з коректними типами та статусом SUBMITTED",
+    "request": {
+      "method": "GET",
+      "path": "/applications/app-101"
+    },
+    "expected_response": {
+      "status": 200,
+      "required_fields": {
+        "application_id": "str",
+        "candidate_id": "str",
+        "vacancy_id": "str",
+        "score": "int",
+        "status": "str"
+      },
+      "expected_status_value": "SUBMITTED"
+    }
+  }
+}

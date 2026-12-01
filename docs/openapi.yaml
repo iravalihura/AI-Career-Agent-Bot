@@ -1,0 +1,160 @@
+openapi: 3.1.1
+info:
+  title: AI Career Agent Bot — JobApplication API
+  version: 0.1.0
+  description: REST API адаптер над доменним ядром JobApplication для керування відгуками кандидата.
+paths:
+  /applications:
+    post:
+      summary: Створити заявку на вакансію у статусі DRAFT
+      description: Створює новий агрегат JobApplication із перевіркою оцінки сумісності (0..100). Повертає 201 Created, оскільки ресурс створено синхронно.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateApplicationRequest"
+            example:
+              application_id: "app-101"
+              candidate_id: "cand-1"
+              vacancy_id: "vac-42"
+              score: 82
+              threshold: 50
+      responses:
+        "201":
+          description: Заявку створено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "422":
+          description: Некоректні вхідні дані (наприклад, score поза 0..100 або порожні ID)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /applications/{application_id}:
+    get:
+      summary: Отримати поточний стан заявки
+      description: Повертає поточний стан заявки за ідентифікатором (200 OK) або 404 Not Found, якщо заявку не знайдено.
+      parameters:
+        - name: application_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: "app-101"
+      responses:
+        "200":
+          description: Поточний стан заявки
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "404":
+          description: Заявку не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /applications/{application_id}/transitions:
+    post:
+      summary: Змінити стан заявки (prepare або submit)
+      description: Виконує перехід стану заявки (DRAFT -> READY_TO_SEND або READY_TO_SEND -> SUBMITTED). Повертає 200 OK при успішному переході або 409 Conflict при забороненому переході чи порушенні бізнес-інваріанта.
+      parameters:
+        - name: application_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransitionRequest"
+            examples:
+              prepare_example:
+                value:
+                  action: "prepare"
+                  cover_letter: "Супровідний лист для вакансії Python/AI розробника."
+              submit_example:
+                value:
+                  action: "submit"
+      responses:
+        "200":
+          description: Стан заявки успішно змінено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "404":
+          description: Заявку не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Заборонений перехід стану або порушення бізнес-інваріанта
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    CreateApplicationRequest:
+      type: object
+      required: [application_id, candidate_id, vacancy_id, score]
+      properties:
+        application_id:
+          type: string
+          minLength: 1
+        candidate_id:
+          type: string
+          minLength: 1
+        vacancy_id:
+          type: string
+          minLength: 1
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        threshold:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 50
+    TransitionRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [prepare, submit]
+        cover_letter:
+          type: string
+    ApplicationResponse:
+      type: object
+      required: [application_id, candidate_id, vacancy_id, score, status]
+      properties:
+        application_id:
+          type: string
+        candidate_id:
+          type: string
+        vacancy_id:
+          type: string
+        score:
+          type: integer
+        status:
+          type: string
+          enum: [DRAFT, READY_TO_SEND, SUBMITTED, CANCELLED]
+        cover_letter:
+          type: [string, "null"]
+    ErrorResponse:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
