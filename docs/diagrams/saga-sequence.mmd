@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    participant O as SagaOrchestrator
+    participant Q as QuotaParticipant
+    participant A as ApplicationParticipant
+
+    O->>Q: RESERVE_QUOTA (saga_id, op_1, candidate_id, application_id)
+    Q-->>O: OK (quota reserved)
+
+    O->>A: SUBMIT_APPLICATION (saga_id, op_2, candidate_id, application_id)
+    alt Успішне виконання Кроку 2
+        A-->>O: OK (application submitted)
+        O->>O: saga.status = COMPLETED
+    else Відмова Кроку 2
+        A-->>O: FAIL (submission rejected)
+        O->>Q: RELEASE_QUOTA (saga_id, comp_1, candidate_id, application_id)
+        alt Успішна компенсація
+            Q-->>O: OK (quota released)
+            O->>O: saga.status = COMPENSATED
+        else Помилка компенсації
+            Q-->>O: FAIL (compensation error)
+            O->>O: saga.status = COMPENSATION_PENDING
+            Note over O,Q: Повтор тієї ж компенсаційної команди (comp_1)
+            O->>Q: RELEASE_QUOTA (saga_id, comp_1, candidate_id, application_id)
+            Q-->>O: OK (quota released)
+            O->>O: saga.status = COMPENSATED
+        end
+    end
