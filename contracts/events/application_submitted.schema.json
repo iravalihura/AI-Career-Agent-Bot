@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iravalihura/AI-Career-Agent-Bot/contracts/events/application_submitted.schema.json",
+  "title": "ApplicationSubmittedEvent",
+  "description": "Подія, що фіксує успішне подання заявки кандидата на вакансію (перехід у статус SUBMITTED).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "occurred_at",
+    "application_id",
+    "data"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Унікальний ідентифікатор події (UUID) для дедуплікації та ідемпотентної обробки."
+    },
+    "event_type": {
+      "type": "string",
+      "const": "ApplicationSubmitted",
+      "description": "Тип події."
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Версія схеми контракту події."
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Час виникнення події у форматі ISO-8601 (UTC)."
+    },
+    "application_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Ідентифікатор агрегату JobApplication."
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "vacancy_id", "score", "status", "version"],
+      "properties": {
+        "candidate_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ідентифікатор кандидата."
+        },
+        "vacancy_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ідентифікатор вакансії."
+        },
+        "score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Оцінка сумісності кандидата та вакансії (0..100)."
+        },
+        "status": {
+          "type": "string",
+          "const": "SUBMITTED",
+          "description": "Підтверджений стан заявки після виконання операції."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Монотонно зростаючий номер версії стану заявки для виявлення застарілих подій."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "event_id": "550e8400-e29b-41d4-a716-446655440000",
+      "event_type": "ApplicationSubmitted",
+      "schema_version": "1.0",
+      "occurred_at": "2026-12-02T00:00:00Z",
+      "application_id": "app-101",
+      "data": {
+        "candidate_id": "cand-1",
+        "vacancy_id": "vac-42",
+        "score": 85,
+        "status": "SUBMITTED",
+        "version": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    participant Pub as Publisher / Application Service
+    participant MQ as RabbitMQ (durable queue + DLQ)
+    participant DB as Local SQLite Store (results + processed_events)
+    participant Cons as Idempotent Consumer
+
+    Pub->>MQ: Publish persistent msg (event_id, headers)
+    MQ-->>Pub: Publisher Confirm (ack)
+    MQ->>Cons: Deliver message (manual ACK)
+    Cons->>DB: BEGIN TRANSACTION
+    Cons->>DB: INSERT INTO processed_events(event_id) / UPSERT result
+    alt event_id вже існує (повторна доставка)
+        DB-->>Cons: UNIQUE constraint / вже оброблено -> ROLLBACK / no-op
+    else нова подія
+        DB-->>Cons: COMMIT
+    end
+    Cons-->>MQ: basic_ack(delivery_tag)
