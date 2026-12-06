@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /build
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip wheel \
+RUN pip install --no-cache-dir pip==24.3.1 wheel==0.45.1 \
     && pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 
