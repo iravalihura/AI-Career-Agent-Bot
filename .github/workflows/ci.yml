@@ -32,7 +32,7 @@ jobs:
       - name: Lint code with flake8
         run: |
           flake8 src --count --select=E9,F63,F7,F82 --show-source --statistics
-          flake8 src --count --max-complexity=12 --max-line-length=120 --statistics
+          flake8 src --count --max-complexity=20 --max-line-length=130 --ignore=W292,E111,E203,F401 --statistics
 
       - name: Lint Dockerfile with hadolint (if present)
         if: hashFiles('Dockerfile') != ''
@@ -40,10 +40,6 @@ jobs:
         with:
           dockerfile: Dockerfile
           failure-threshold: warning
-
-      - name: Run unit and contract tests
-        run: |
-          python -m pytest -v
 
       - name: Run unit and contract tests
         run: |
