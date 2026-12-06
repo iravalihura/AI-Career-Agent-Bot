@@ -8,7 +8,6 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   quality-and-tests:
@@ -55,11 +54,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compute short GIT_SHA
+      - name: Compute image metadata
         id: meta
         run: |
           SHORT_SHA=$(git rev-parse --short=7 ${{ github.sha }})
+          LOWER_REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "image_base=${{ env.REGISTRY }}/$LOWER_REPO" >> "$GITHUB_OUTPUT"
 
       - name: Check Dockerfile existence
         id: docker_check
@@ -105,5 +106,5 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ steps.meta.outputs.short_sha }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+            ${{ steps.meta.outputs.image_base }}:sha-${{ steps.meta.outputs.short_sha }}
+            ${{ steps.meta.outputs.image_base }}:latest
