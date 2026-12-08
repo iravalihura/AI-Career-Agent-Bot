@@ -106,7 +106,6 @@ def create_app(repo: Any | None = None) -> FastAPI:
     repository = repo if repo is not None else InMemoryJobApplicationRepository()
 
     @app.post("/applications", status_code=201)
-
     def create_application(payload: CreateApplicationPayload) -> dict[str, Any]:
         try:
             application = _build_application(payload)
@@ -116,7 +115,6 @@ def create_app(repo: Any | None = None) -> FastAPI:
         return _serialize_application(application)
 
     @app.get("/applications/{application_id}", status_code=200)
-
     def get_application(application_id: str) -> dict[str, Any]:
         item = _get_stored_application(repository, application_id)
         if item is None:
@@ -124,7 +122,6 @@ def create_app(repo: Any | None = None) -> FastAPI:
         return _serialize_application(item)
 
     @app.post("/applications/{application_id}/transitions", status_code=200)
-
     def transition_application(application_id: str, payload: TransitionPayload) -> dict[str, Any]:
         item = _get_stored_application(repository, application_id)
         if item is None:
@@ -148,7 +145,6 @@ def create_app(repo: Any | None = None) -> FastAPI:
         return _serialize_application(item)
 
     @app.middleware("http")
-
     async def observability_middleware(request: Request, call_next):
         start = time.perf_counter()
         path = request.url.path
@@ -167,12 +163,10 @@ def create_app(repo: Any | None = None) -> FastAPI:
             HTTP_REQUEST_DURATION.labels(method=request.method, path=path).observe(elapsed)
 
     @app.get("/health", status_code=200)
-
     def healthcheck() -> dict[str, str]:
         return {"status": "ok"}
 
     @app.get("/metrics")
-
     def metrics() -> PlainTextResponse:
         return PlainTextResponse(
             content=generate_latest().decode("utf-8"),
