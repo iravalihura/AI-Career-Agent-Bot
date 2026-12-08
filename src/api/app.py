@@ -21,11 +21,13 @@ class CreateApplicationPayload(BaseModel):
     candidate_id: str = Field(min_length=1)
     vacancy_id: str = Field(min_length=1)
     score: int = Field(ge=0, le=100)
+
     threshold: int = Field(default=50, ge=0, le=100)
 
 
 class TransitionPayload(BaseModel):
     action: str = Field(min_length=1)
+
     cover_letter: str | None = None
 
 
@@ -45,6 +47,7 @@ def _build_application(payload: CreateApplicationPayload) -> JobApplication:
             candidate_id=payload.candidate_id,
             vacancy_id=payload.vacancy_id,
             score=score_obj,
+
         )
 
 
@@ -53,6 +56,7 @@ def _get_stored_application(repo: Any, application_id: str) -> JobApplication | 
         return repo.get_by_id(application_id)
     if hasattr(repo, "get"):
         return repo.get(application_id)
+
     raise AttributeError("Repository must implement 'get_by_id' or 'get'")
 
 
@@ -62,13 +66,13 @@ def _save_application(repo: Any, application: JobApplication) -> None:
     elif hasattr(repo, "add"):
         repo.add(application)
     else:
+
         raise AttributeError("Repository must implement 'save' or 'add'")
 
 
 def _serialize_application(item: JobApplication) -> dict[str, Any]:
     raw_status = getattr(item, "status", None)
     status_val = raw_status.value if hasattr(raw_status, "value") else str(raw_status)
-
     raw_score = getattr(item, "score", 0)
     if hasattr(raw_score, "value"):
         score_val = int(raw_score.value)
@@ -76,7 +80,6 @@ def _serialize_application(item: JobApplication) -> dict[str, Any]:
         score_val = int(raw_score.score)
     else:
         score_val = int(raw_score)
-
     return {
         "application_id": item.application_id,
         "candidate_id": item.candidate_id,
@@ -84,9 +87,8 @@ def _serialize_application(item: JobApplication) -> dict[str, Any]:
         "score": score_val,
         "status": status_val,
         "cover_letter": getattr(item, "cover_letter", None),
+
     }
-
-
 
 
 HTTP_REQUESTS_TOTAL = Counter(
@@ -117,7 +119,6 @@ def create_app(repo: Any | None = None) -> FastAPI:
             application = _build_application(payload)
         except (InvalidCompatibilityScoreError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-
         _save_application(repository, application)
         return _serialize_application(application)
 
@@ -133,7 +134,6 @@ def create_app(repo: Any | None = None) -> FastAPI:
         item = _get_stored_application(repository, application_id)
         if item is None:
             raise HTTPException(status_code=404, detail="Application not found")
-
         try:
             if payload.action == "prepare":
                 letter = payload.cover_letter or ""
@@ -149,10 +149,8 @@ def create_app(repo: Any | None = None) -> FastAPI:
                 raise HTTPException(status_code=422, detail=f"Unsupported action: {payload.action}")
         except (InvalidStateTransitionError, BusinessInvariantError, ValueError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-
         _save_application(repository, item)
         return _serialize_application(item)
-
 
     @app.middleware("http")
     async def observability_middleware(request: Request, call_next):
