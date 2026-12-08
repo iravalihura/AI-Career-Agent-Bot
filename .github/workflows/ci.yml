@@ -108,3 +108,44 @@ jobs:
           tags: |
             ${{ steps.meta.outputs.image_base }}:sha-${{ steps.meta.outputs.short_sha }}
             ${{ steps.meta.outputs.image_base }}:latest
+deploy:
+    needs: build-security-and-publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy container stack to Azure VM
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.AZURE_SSH_KEY }}
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
+          GHCR_USER: ${{ secrets.GHCR_USER }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
+
+          scp -i ~/.ssh/id_ed25519 docker-compose.yml "$VM_USER@$VM_HOST:/opt/ai-career-bot/docker-compose.yml"
+          ssh -i ~/.ssh/id_ed25519 "$VM_USER@$VM_HOST"             "printf '%s\n' '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_USER' --password-stdin && cd /opt/ai-career-bot && docker compose pull && docker compose up -d"
+
+      - name: Smoke test (/health -> HTTP 200 OK)
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 15); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://$VM_HOST:8080/health" || true)
+            echo "Attempt $i: HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "Smoke test passed: HTTP 200 OK"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Smoke test failed: expected HTTP 200 OK"
+          exit 1

@@ -19,23 +19,33 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
 
   bot:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/iravalihura/ai-career-agent-bot:latest
     container_name: career-agent-bot
     env_file:
       - .env
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
+    ports:
+      - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
     networks:
       - backend-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
 
 networks:
