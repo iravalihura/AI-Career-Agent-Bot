@@ -16,6 +16,9 @@ from aiogram.types import (
 )
 
 from src.ai_service import analyze_resume_with_ai
+import uvicorn
+
+from src.api.app import BOT_UP, app as metrics_app
 from src.config import settings
 from src.parser import extract_text_from_docx, extract_text_from_pdf
 
@@ -196,7 +199,18 @@ async def main() -> None:
         token=settings.bot_token,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
-    await dp.start_polling(bot)
+    BOT_UP.set(1)
+    uv_config = uvicorn.Config(
+        metrics_app, host="0.0.0.0", port=8080, log_level="warning"
+    )
+    server = uvicorn.Server(uv_config)
+    api_task = asyncio.create_task(server.serve())
+    try:
+        await dp.start_polling(bot)
+    finally:
+        BOT_UP.set(0)
+        server.should_exit = True
+        await api_task
 
 
 if __name__ == "__main__":

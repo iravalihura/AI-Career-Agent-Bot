@@ -1,6 +1,9 @@
+import time
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import PlainTextResponse
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
 from src.adapters.memory import InMemoryJobApplicationRepository
@@ -84,6 +87,26 @@ def _serialize_application(item: JobApplication) -> dict[str, Any]:
     }
 
 
+
+
+HTTP_REQUESTS_TOTAL = Counter(
+    "http_requests_total",
+    "Total HTTP requests",
+    ["method", "path", "status"],
+)
+HTTP_REQUEST_DURATION = Histogram(
+    "http_request_duration_seconds",
+    "HTTP request duration in seconds",
+    ["method", "path"],
+)
+BOT_UP = Gauge("bot_up", "Whether the Telegram bot loop is active")
+BOT_MESSAGES_TOTAL = Counter(
+    "bot_messages_handled_total",
+    "Total Telegram messages handled",
+    ["command_or_type"],
+)
+
+
 def create_app(repo: Any | None = None) -> FastAPI:
     app = FastAPI(title="AI Career Agent Bot — JobApplication API", version="0.1.0")
     repository = repo if repo is not None else InMemoryJobApplicationRepository()
@@ -129,6 +152,36 @@ def create_app(repo: Any | None = None) -> FastAPI:
 
         _save_application(repository, item)
         return _serialize_application(item)
+
+
+    @app.middleware("http")
+    async def observability_middleware(request: Request, call_next):
+        start = time.perf_counter()
+        path = request.url.path
+        try:
+            response = await call_next(request)
+            status = str(response.status_code)
+            return response
+        except Exception:
+            status = "500"
+            raise
+        finally:
+            elapsed = time.perf_counter() - start
+            HTTP_REQUESTS_TOTAL.labels(
+                method=request.method, path=path, status=status
+            ).inc()
+            HTTP_REQUEST_DURATION.labels(method=request.method, path=path).observe(elapsed)
+
+    @app.get("/health", status_code=200)
+    def healthcheck() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/metrics")
+    def metrics() -> PlainTextResponse:
+        return PlainTextResponse(
+            content=generate_latest().decode("utf-8"),
+            media_type=CONTENT_TYPE_LATEST,
+        )
 
     return app
 
