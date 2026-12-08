@@ -15,6 +15,7 @@ from src.domain.model import (
     JobApplication,
 )
 
+
 class CreateApplicationPayload(BaseModel):
     application_id: str = Field(min_length=1)
     candidate_id: str = Field(min_length=1)
@@ -23,10 +24,12 @@ class CreateApplicationPayload(BaseModel):
 
     threshold: int = Field(default=50, ge=0, le=100)
 
+
 class TransitionPayload(BaseModel):
     action: str = Field(min_length=1)
 
     cover_letter: str | None = None
+
 
 def _build_application(payload: CreateApplicationPayload) -> JobApplication:
     score_obj = CompatibilityScore(payload.score)
@@ -47,6 +50,7 @@ def _build_application(payload: CreateApplicationPayload) -> JobApplication:
 
         )
 
+
 def _get_stored_application(repo: Any, application_id: str) -> JobApplication | None:
     if hasattr(repo, "get_by_id"):
         return repo.get_by_id(application_id)
@@ -54,6 +58,7 @@ def _get_stored_application(repo: Any, application_id: str) -> JobApplication | 
         return repo.get(application_id)
 
     raise AttributeError("Repository must implement 'get_by_id' or 'get'")
+
 
 def _save_application(repo: Any, application: JobApplication) -> None:
     if hasattr(repo, "save"):
@@ -63,6 +68,7 @@ def _save_application(repo: Any, application: JobApplication) -> None:
     else:
 
         raise AttributeError("Repository must implement 'save' or 'add'")
+
 
 def _serialize_application(item: JobApplication) -> dict[str, Any]:
     raw_status = getattr(item, "status", None)
@@ -84,6 +90,7 @@ def _serialize_application(item: JobApplication) -> dict[str, Any]:
 
     }
 
+
 HTTP_REQUESTS_TOTAL = Counter(
     "http_requests_total",
     "Total HTTP requests",
@@ -100,6 +107,7 @@ BOT_MESSAGES_TOTAL = Counter(
     "Total Telegram messages handled",
     ["command_or_type"],
 )
+
 
 def create_app(repo: Any | None = None) -> FastAPI:
     app = FastAPI(title="AI Career Agent Bot — JobApplication API", version="0.1.0")
@@ -174,5 +182,6 @@ def create_app(repo: Any | None = None) -> FastAPI:
         )
 
     return app
+
 
 app = create_app()
