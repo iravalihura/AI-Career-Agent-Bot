@@ -108,7 +108,7 @@ jobs:
           tags: |
             ${{ steps.meta.outputs.image_base }}:sha-${{ steps.meta.outputs.short_sha }}
             ${{ steps.meta.outputs.image_base }}:latest
-deploy:
+  deploy:
   needs: build-security-and-publish
   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
   runs-on: ubuntu-latest
